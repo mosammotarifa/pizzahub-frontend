@@ -10,6 +10,7 @@ export interface Food {
   image?: string | null;
   isAvailable: boolean;
   isDeleted?: boolean;
+  deletedAt?: string | null;
   isActive?: boolean;
   preparationTime?: string | null;
   ingredients?: string | null;
