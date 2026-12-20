@@ -121,12 +121,29 @@ function MenuCategoriesContent() {
   };
 
   const handleToggleStatus = async (cat: MenuCategory) => {
+    const nextIsActive = !cat.isActive;
     try {
-      await categoryService.updateMenuCategoryStatus(cat.id, !cat.isActive);
-      toast.success(
-        !cat.isActive ? "Category activated" : "Category deactivated",
+      const updated = await categoryService.updateMenuCategoryStatus(
+        cat.id,
+        nextIsActive,
       );
-      loadCategories();
+      setCategories((prev) =>
+        prev.map((item) =>
+          item.id === cat.id
+            ? {
+                ...item,
+                ...(updated && typeof updated === "object" ? updated : {}),
+                isActive:
+                  updated && typeof updated.isActive === "boolean"
+                    ? updated.isActive
+                    : nextIsActive,
+              }
+            : item,
+        ),
+      );
+      toast.success(
+        nextIsActive ? "Category activated" : "Category deactivated",
+      );
     } catch (err) {
       toast.error(
         "Failed",
@@ -211,12 +228,17 @@ function MenuCategoriesContent() {
                 <TableCell className="text-right">
                   <div className="inline-flex items-center gap-1.5">
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       onClick={() => handleToggleStatus(cat)}
-                      title={cat.isActive ? "Deactivate" : "Activate"}
+                      className={
+                        cat.isActive
+                          ? "border-amber-200 text-amber-800 hover:bg-amber-50"
+                          : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                      }
                     >
-                      <Power className="h-4 w-4" />
+                      <Power className="h-3.5 w-3.5" />
+                      {cat.isActive ? "Deactivate" : "Activate"}
                     </Button>
                     <Button
                       variant="ghost"

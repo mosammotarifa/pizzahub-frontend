@@ -31,8 +31,10 @@ import {
 export default function AdminCategoriesPage() {
   const toast = useToast();
   const [categories, setCategories] = useState<Category[]>([]);
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
@@ -57,19 +59,37 @@ export default function AdminCategoriesPage() {
 
   useEffect(() => {
     let active = true;
-    categoryService
-      .getAll()
-      .then((data) => {
+    Promise.allSettled([
+      categoryService.getAll(),
+      categoryService.getAll({ isActive: false }),
+    ])
+      .then(([allRes, inactiveRes]) => {
         if (!active) return;
-        setCategories(Array.isArray(data) ? data : []);
+        if (allRes.status === "rejected" && inactiveRes.status === "rejected") {
+          setCategories([]);
+          setLoadError(
+            allRes.reason instanceof Error
+              ? allRes.reason.message
+              : "Could not load categories",
+          );
+          return;
+        }
+        const mergedMap = new Map<string, Category>();
+        const listA =
+          allRes.status === "fulfilled" && Array.isArray(allRes.value)
+            ? allRes.value
+            : [];
+        const listB =
+          inactiveRes.status === "fulfilled" && Array.isArray(inactiveRes.value)
+            ? inactiveRes.value
+            : [];
+
+        [...listA, ...listB].forEach((cat) => {
+          if (cat?.id) mergedMap.set(cat.id, cat);
+        });
+
+        setCategories(Array.from(mergedMap.values()));
         setLoadError(null);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setCategories([]);
-        setLoadError(
-          err instanceof Error ? err.message : "Could not load categories",
-        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -127,17 +147,34 @@ export default function AdminCategoriesPage() {
   };
 
   const handleToggleStatus = async (cat: Category) => {
+    const nextIsActive = !cat.isActive;
+    setTogglingId(cat.id);
     try {
-      await categoryService.updateStatus(cat.id, !cat.isActive);
-      toast.success(
-        !cat.isActive ? "Category activated" : "Category deactivated",
+      const updated = await categoryService.updateStatus(cat.id, nextIsActive);
+      setCategories((prev) =>
+        prev.map((item) =>
+          item.id === cat.id
+            ? {
+                ...item,
+                ...(updated && typeof updated === "object" ? updated : {}),
+                isActive:
+                  updated && typeof updated.isActive === "boolean"
+                    ? updated.isActive
+                    : nextIsActive,
+              }
+            : item,
+        ),
       );
-      await loadCategories();
+      toast.success(
+        nextIsActive ? "Category activated" : "Category deactivated",
+      );
     } catch (err) {
       toast.error(
         "Update failed",
         err instanceof Error ? err.message : "Could not update status",
       );
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -158,6 +195,12 @@ export default function AdminCategoriesPage() {
 
   if (loading) return <PageLoader message="Loading global categories..." />;
 
+  const visibleCategories = categories.filter((cat) => {
+    if (statusFilter === "active") return cat.isActive;
+    if (statusFilter === "inactive") return !cat.isActive;
+    return true;
+  });
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -170,10 +213,28 @@ export default function AdminCategoriesPage() {
             discovery.
           </p>
         </div>
-        <Button onClick={openCreate}>
-          <Plus className="h-4 w-4" />
-          New Category
-        </Button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            value={statusFilter}
+            onChange={(e) =>
+              setStatusFilter(e.target.value as "all" | "active" | "inactive")
+            }
+            aria-label="Filter categories by status"
+            className="h-10 rounded-xl border border-stone-300 bg-white px-3 text-sm text-stone-800 focus:border-red-500 focus:outline-none"
+          >
+            <option value="all">All Statuses ({categories.length})</option>
+            <option value="active">
+              Active ({categories.filter((c) => c.isActive).length})
+            </option>
+            <option value="inactive">
+              Inactive ({categories.filter((c) => !c.isActive).length})
+            </option>
+          </select>
+          <Button onClick={openCreate}>
+            <Plus className="h-4 w-4" />
+            New Category
+          </Button>
+        </div>
       </div>
 
       {loadError ? (
@@ -183,12 +244,24 @@ export default function AdminCategoriesPage() {
           description={loadError}
           action={<Button onClick={loadCategories}>Retry</Button>}
         />
-      ) : categories.length === 0 ? (
+      ) : visibleCategories.length === 0 ? (
         <EmptyState
           icon={<Tags className="h-6 w-6" />}
-          title="No categories created"
-          description="Create global cuisine categories such as Neapolitan, Deep Dish, or Vegan."
-          action={<Button onClick={openCreate}>Create Category</Button>}
+          title="No categories found"
+          description={
+            categories.length === 0
+              ? "Create global cuisine categories such as Neapolitan, Deep Dish, or Vegan."
+              : "No categories match the selected status filter."
+          }
+          action={
+            categories.length === 0 ? (
+              <Button onClick={openCreate}>Create Category</Button>
+            ) : (
+              <Button variant="outline" onClick={() => setStatusFilter("all")}>
+                Show All Categories
+              </Button>
+            )
+          }
         />
       ) : (
         <Table>
@@ -201,7 +274,7 @@ export default function AdminCategoriesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {categories.map((cat) => (
+            {visibleCategories.map((cat) => (
               <TableRow key={cat.id}>
                 <TableCell>
                   <div className="flex items-center gap-3">
@@ -236,12 +309,18 @@ export default function AdminCategoriesPage() {
                 <TableCell className="text-right">
                   <div className="inline-flex items-center gap-1.5">
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
+                      isLoading={togglingId === cat.id}
                       onClick={() => handleToggleStatus(cat)}
-                      title={cat.isActive ? "Deactivate" : "Activate"}
+                      className={
+                        cat.isActive
+                          ? "border-amber-200 text-amber-800 hover:bg-amber-50"
+                          : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                      }
                     >
-                      <Power className="h-4 w-4" />
+                      <Power className="h-3.5 w-3.5" />
+                      {cat.isActive ? "Deactivate" : "Activate"}
                     </Button>
                     <Button
                       variant="ghost"
