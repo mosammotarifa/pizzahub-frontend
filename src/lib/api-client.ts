@@ -85,11 +85,89 @@ function extractErrorMessage(payload: unknown, fallback: string): string {
   return fallback;
 }
 
+function normalizeIds<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizeIds(item)) as unknown as T;
+  }
+  if (value && typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    const next: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(obj)) {
+      next[key] = normalizeIds(val);
+    }
+    if (next.id === undefined && next._id !== undefined && next._id !== null) {
+      next.id = String(next._id);
+    }
+    return next as T;
+  }
+  return value;
+}
+
+/**
+ * Normalizes array payloads returned in various REST envelope shapes:
+ * - `[...]`
+ * - `{ items: [...] }`, `{ data: [...] }`, `{ categories: [...] }`, `{ result: [...] }`, etc.
+ */
+export function extractList<T>(payload: unknown): T[] {
+  if (Array.isArray(payload)) return normalizeIds(payload) as T[];
+  if (!payload || typeof payload !== "object") return [];
+
+  const record = payload as Record<string, unknown>;
+  const knownKeys = [
+    "data",
+    "items",
+    "results",
+    "result",
+    "records",
+    "categories",
+    "menuCategories",
+    "restaurants",
+    "foods",
+    "orders",
+    "payments",
+    "reviews",
+    "addresses",
+    "favorites",
+  ];
+
+  for (const key of knownKeys) {
+    const val = record[key];
+    if (Array.isArray(val)) return normalizeIds(val) as T[];
+  }
+
+  // Handle nested envelope like { data: { items: [...] } }
+  if (record.data && typeof record.data === "object") {
+    return extractList<T>(record.data);
+  }
+
+  // Fallback: first array property on the object
+  for (const val of Object.values(record)) {
+    if (Array.isArray(val)) return normalizeIds(val) as T[];
+  }
+
+  return [];
+}
+
+function extractMeta(payload: unknown): ApiMeta | undefined {
+  if (!payload || typeof payload !== "object") return undefined;
+  const record = payload as Record<string, unknown>;
+  const candidate =
+    (record.meta as ApiMeta | undefined) ||
+    (record.pagination as ApiMeta | undefined) ||
+    (record.data && typeof record.data === "object"
+      ? ((record.data as Record<string, unknown>).meta as ApiMeta | undefined) ||
+        ((record.data as Record<string, unknown>).pagination as
+          | ApiMeta
+          | undefined)
+      : undefined);
+  return candidate;
+}
+
 export async function apiRequest<T>(
   endpoint: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  const { body, headers, unwrap = true, ...rest } = options;
+  const { body, headers, unwrap = true, cache = "no-store", ...rest } = options;
 
   const url = endpoint.startsWith("http")
     ? endpoint
@@ -105,6 +183,7 @@ export async function apiRequest<T>(
 
   const response = await fetch(url, {
     credentials: "include",
+    cache,
     headers: mergedHeaders,
     body:
       body === undefined
@@ -129,13 +208,13 @@ export async function apiRequest<T>(
     unwrap &&
     payload &&
     typeof payload === "object" &&
-    "data" in (payload as Record<string, unknown>) &&
-    "success" in (payload as Record<string, unknown>)
+    !Array.isArray(payload) &&
+    "data" in (payload as Record<string, unknown>)
   ) {
-    return (payload as ApiEnvelope<T>).data;
+    return normalizeIds((payload as ApiEnvelope<T>).data);
   }
 
-  return payload as T;
+  return normalizeIds(payload as T);
 }
 
 export async function apiRequestWithMeta<T>(
@@ -150,13 +229,26 @@ export async function apiRequestWithMeta<T>(
   if (
     payload &&
     typeof payload === "object" &&
+    !Array.isArray(payload) &&
     "data" in (payload as Record<string, unknown>)
   ) {
     const env = payload as ApiEnvelope<T>;
+    const rawData = env.data;
+    const resolvedData =
+      Array.isArray(rawData) || !rawData || typeof rawData !== "object"
+        ? rawData
+        : extractList(rawData);
     return {
-      data: env.data,
-      meta: env.meta,
+      data: resolvedData as T,
+      meta: extractMeta(payload),
       message: env.message,
+    };
+  }
+
+  if (payload && typeof payload === "object" && !Array.isArray(payload)) {
+    return {
+      data: extractList(payload) as unknown as T,
+      meta: extractMeta(payload),
     };
   }
 

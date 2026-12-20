@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from "@/config/api";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, extractList } from "@/lib/api-client";
 import type {
   Address,
   CreateAddressPayload,
@@ -11,12 +11,16 @@ export const addressService = {
     return apiClient.post<Address>(API_ENDPOINTS.ADDRESSES.BASE, payload);
   },
 
-  getMyAddresses() {
-    return apiClient.get<Address[]>(API_ENDPOINTS.ADDRESSES.MY);
+  async getMyAddresses() {
+    const res = await apiClient.get<unknown>(API_ENDPOINTS.ADDRESSES.MY);
+    return extractList<Address>(res);
   },
 
-  getMyDeletedAddresses() {
-    return apiClient.get<Address[]>(API_ENDPOINTS.ADDRESSES.MY_DELETED);
+  async getMyDeletedAddresses() {
+    const res = await apiClient.get<unknown>(
+      API_ENDPOINTS.ADDRESSES.MY_DELETED,
+    );
+    return extractList<Address>(res);
   },
 
   getById(id: string) {

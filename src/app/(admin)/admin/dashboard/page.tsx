@@ -8,7 +8,12 @@ import {
   MessageSquare,
   Store,
 } from "lucide-react";
-import { formatCurrency, formatDate, normalizeEnum } from "@/lib/utils";
+import {
+  formatCurrency,
+  formatDate,
+  getRestaurantCity,
+  normalizeEnum,
+} from "@/lib/utils";
 import { orderService } from "@/services/order.service";
 import { paymentService } from "@/services/payment.service";
 import { restaurantService } from "@/services/restaurant.service";
@@ -155,7 +160,7 @@ export default function AdminDashboardPage() {
                       <TableCell className="font-semibold text-stone-900">
                         {r.name}
                       </TableCell>
-                      <TableCell>{r.city || "—"}</TableCell>
+                      <TableCell>{getRestaurantCity(r) || "—"}</TableCell>
                       <TableCell>
                         <StatusBadge status={r.approvalStatus} />
                       </TableCell>

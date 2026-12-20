@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil, Plus, Power, Tags, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
+import { toSlug } from "@/lib/utils";
 import { categoryService } from "@/services/category.service";
 import type { Category } from "@/types/category.types";
 import {
@@ -31,9 +32,11 @@ export default function AdminCategoriesPage() {
   const toast = useToast();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
+  const [slugTouched, setSlugTouched] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const {
@@ -57,10 +60,16 @@ export default function AdminCategoriesPage() {
     categoryService
       .getAll()
       .then((data) => {
-        if (active) setCategories(Array.isArray(data) ? data : []);
+        if (!active) return;
+        setCategories(Array.isArray(data) ? data : []);
+        setLoadError(null);
       })
-      .catch(() => {
-        if (active) setCategories([]);
+      .catch((err) => {
+        if (!active) return;
+        setCategories([]);
+        setLoadError(
+          err instanceof Error ? err.message : "Could not load categories",
+        );
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -72,14 +81,17 @@ export default function AdminCategoriesPage() {
 
   const openCreate = () => {
     setEditing(null);
-    reset({ name: "", description: "", image: "", isActive: true });
+    setSlugTouched(false);
+    reset({ name: "", slug: "", description: "", image: "", isActive: true });
     setModalOpen(true);
   };
 
   const openEdit = (cat: Category) => {
     setEditing(cat);
+    setSlugTouched(true);
     reset({
       name: cat.name,
+      slug: cat.slug || toSlug(cat.name),
       description: cat.description || "",
       image: cat.image || "",
       isActive: cat.isActive,
@@ -90,6 +102,7 @@ export default function AdminCategoriesPage() {
   const onSubmit = async (values: CategoryFormValues) => {
     const payload = {
       name: values.name.trim(),
+      slug: values.slug.trim(),
       ...(values.description?.trim()
         ? { description: values.description.trim() }
         : {}),
@@ -163,7 +176,14 @@ export default function AdminCategoriesPage() {
         </Button>
       </div>
 
-      {categories.length === 0 ? (
+      {loadError ? (
+        <EmptyState
+          icon={<Tags className="h-6 w-6" />}
+          title="Could not load categories"
+          description={loadError}
+          action={<Button onClick={loadCategories}>Retry</Button>}
+        />
+      ) : categories.length === 0 ? (
         <EmptyState
           icon={<Tags className="h-6 w-6" />}
           title="No categories created"
@@ -193,9 +213,16 @@ export default function AdminCategoriesPage() {
                         className="h-9 w-9 rounded-lg object-cover"
                       />
                     )}
-                    <span className="font-semibold text-stone-900">
-                      {cat.name}
-                    </span>
+                    <div>
+                      <span className="font-semibold text-stone-900">
+                        {cat.name}
+                      </span>
+                      {cat.slug && (
+                        <p className="font-mono text-xs text-stone-400">
+                          /{cat.slug}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </TableCell>
                 <TableCell className="max-w-xs truncate text-stone-500">
@@ -255,7 +282,24 @@ export default function AdminCategoriesPage() {
             label="Category name"
             placeholder="Wood-Fired Pizza"
             error={errors.name?.message}
-            {...register("name")}
+            {...register("name", {
+              onChange: (e) => {
+                if (!slugTouched) {
+                  setValue("slug", toSlug(e.target.value), {
+                    shouldValidate: Boolean(errors.slug),
+                  });
+                }
+              },
+            })}
+          />
+          <Input
+            label="Slug"
+            placeholder="wood-fired-pizza"
+            helperText="Auto-generated from name; lowercase letters, numbers, and hyphens."
+            error={errors.slug?.message}
+            {...register("slug", {
+              onChange: () => setSlugTouched(true),
+            })}
           />
           <Textarea
             label="Description (optional)"

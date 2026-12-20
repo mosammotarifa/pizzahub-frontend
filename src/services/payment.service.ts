@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from "@/config/api";
-import { apiClient, apiRequestWithMeta } from "@/lib/api-client";
+import { apiClient, apiRequestWithMeta, extractList } from "@/lib/api-client";
 import { buildQueryString } from "@/lib/utils";
 import type {
   Payment,
@@ -21,8 +21,9 @@ export const paymentService = {
     );
   },
 
-  getMyPayments() {
-    return apiClient.get<Payment[]>(API_ENDPOINTS.PAYMENTS.MY);
+  async getMyPayments() {
+    const res = await apiClient.get<unknown>(API_ENDPOINTS.PAYMENTS.MY);
+    return extractList<Payment>(res);
   },
 
   getByOrderId(orderId: string) {

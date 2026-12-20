@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { Clock, MapPin, Pizza, Star } from "lucide-react";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getRestaurantCity } from "@/lib/utils";
 import type { Restaurant } from "@/types/restaurant.types";
 import { Badge } from "@/components/ui/badge";
 
@@ -12,9 +12,10 @@ interface RestaurantCardProps {
 }
 
 export function RestaurantCard({ restaurant }: RestaurantCardProps) {
-  const imageUrl = restaurant.coverImage || restaurant.image;
+  const imageUrl = restaurant.coverImage || restaurant.image || restaurant.logo;
   const rating = restaurant.averageRating ?? restaurant.rating;
   const reviewCount = restaurant.totalReviews ?? restaurant.reviewCount ?? 0;
+  const city = getRestaurantCity(restaurant);
 
   return (
     <Link
@@ -75,10 +76,10 @@ export function RestaurantCard({ restaurant }: RestaurantCardProps) {
         )}
 
         <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-stone-100 pt-3 text-xs text-stone-500">
-          {restaurant.city && (
+          {city && (
             <span className="inline-flex items-center gap-1">
               <MapPin className="h-3.5 w-3.5 text-stone-400" />
-              {restaurant.city}
+              {city}
             </span>
           )}
           {restaurant.estimatedDeliveryTime && (

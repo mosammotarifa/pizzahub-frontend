@@ -61,3 +61,76 @@ export function buildQueryString(
   const str = search.toString();
   return str ? `?${str}` : "";
 }
+
+export function toSlug(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+type RestaurantLike = {
+  city?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?:
+    | string
+    | {
+        street?: string | null;
+        city?: string | null;
+        state?: string | null;
+        postalCode?: string | null;
+        country?: string | null;
+      }
+    | null;
+  contact?: {
+    phone?: string | null;
+    email?: string | null;
+  } | null;
+};
+
+export function getRestaurantAddressParts(r?: RestaurantLike | null) {
+  if (!r) {
+    return { street: "", city: "", state: "", postalCode: "", country: "" };
+  }
+  if (r.address && typeof r.address === "object") {
+    return {
+      street: r.address.street || "",
+      city: r.address.city || r.city || "",
+      state: r.address.state || "",
+      postalCode: r.address.postalCode || "",
+      country: r.address.country || "",
+    };
+  }
+  return {
+    street: typeof r.address === "string" ? r.address : "",
+    city: r.city || "",
+    state: "",
+    postalCode: "",
+    country: "",
+  };
+}
+
+export function formatRestaurantAddress(r?: RestaurantLike | null): string {
+  const parts = getRestaurantAddressParts(r);
+  return [parts.street, parts.city, parts.state, parts.postalCode, parts.country]
+    .filter(Boolean)
+    .join(", ");
+}
+
+export function getRestaurantCity(r?: RestaurantLike | null): string {
+  return getRestaurantAddressParts(r).city;
+}
+
+export function getRestaurantPhone(r?: RestaurantLike | null): string {
+  if (!r) return "";
+  return r.contact?.phone || r.phone || "";
+}
+
+export function getRestaurantEmail(r?: RestaurantLike | null): string {
+  if (!r) return "";
+  return r.contact?.email || r.email || "";
+}

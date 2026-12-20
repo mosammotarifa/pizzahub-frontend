@@ -121,6 +121,13 @@ export function ImageUpload({
           {helperText && (
             <p className="text-xs text-stone-500">{helperText}</p>
           )}
+          <input
+            type="url"
+            value={value || ""}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder="Or paste an image URL (https://...)"
+            className="h-8 w-full max-w-xs rounded-lg border border-stone-200 bg-white px-2.5 text-xs text-stone-700 placeholder:text-stone-400 focus:border-red-500 focus:outline-none"
+          />
         </div>
       </div>
     </div>

@@ -3,7 +3,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Ban, CheckCircle2, Eye, Store, Trash2, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { formatShortDate, normalizeEnum } from "@/lib/utils";
+import {
+  formatRestaurantAddress,
+  formatShortDate,
+  getRestaurantCity,
+  getRestaurantEmail,
+  getRestaurantPhone,
+  normalizeEnum,
+} from "@/lib/utils";
 import { restaurantService } from "@/services/restaurant.service";
 import type {
   Restaurant,
@@ -170,10 +177,10 @@ export default function AdminRestaurantsPage() {
                     <TableCell>
                       <p className="font-semibold text-stone-900">{r.name}</p>
                       <p className="text-xs text-stone-500">
-                        {r.email || r.owner?.email || "—"}
+                        {getRestaurantEmail(r) || r.owner?.email || "—"}
                       </p>
                     </TableCell>
-                    <TableCell>{r.city || "—"}</TableCell>
+                    <TableCell>{getRestaurantCity(r) || "—"}</TableCell>
                     <TableCell>
                       <StatusBadge status={r.approvalStatus} />
                     </TableCell>
@@ -274,13 +281,13 @@ export default function AdminRestaurantsPage() {
               <div>
                 <span className="text-xs text-stone-400">Address</span>
                 <p className="font-medium text-stone-800">
-                  {[selected.address, selected.city].filter(Boolean).join(", ")}
+                  {formatRestaurantAddress(selected) || "—"}
                 </p>
               </div>
               <div>
                 <span className="text-xs text-stone-400">Phone</span>
                 <p className="font-medium text-stone-800">
-                  {selected.phone || "—"}
+                  {getRestaurantPhone(selected) || "—"}
                 </p>
               </div>
               <div>

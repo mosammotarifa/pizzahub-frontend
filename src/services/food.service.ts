@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from "@/config/api";
-import { apiClient, apiRequestWithMeta } from "@/lib/api-client";
+import { apiClient, apiRequestWithMeta, extractList } from "@/lib/api-client";
 import { buildQueryString } from "@/lib/utils";
 import type {
   CreateFoodPayload,
@@ -18,10 +18,11 @@ export const foodService = {
     );
   },
 
-  getByMenuCategory(menuCategoryId: string) {
-    return apiClient.get<Food[]>(
+  async getByMenuCategory(menuCategoryId: string) {
+    const res = await apiClient.get<unknown>(
       API_ENDPOINTS.FOODS.BY_MENU_CATEGORY(menuCategoryId),
     );
+    return extractList<Food>(res);
   },
 
   getById(id: string) {
@@ -40,8 +41,9 @@ export const foodService = {
     return apiRequestWithMeta<Food[]>(`${API_ENDPOINTS.FOODS.MY}${qs}`);
   },
 
-  getMyDeletedFoods() {
-    return apiClient.get<Food[]>(API_ENDPOINTS.FOODS.MY_DELETED);
+  async getMyDeletedFoods() {
+    const res = await apiClient.get<unknown>(API_ENDPOINTS.FOODS.MY_DELETED);
+    return extractList<Food>(res);
   },
 
   update(id: string, payload: UpdateFoodPayload) {

@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from "@/config/api";
-import { apiClient, apiRequestWithMeta } from "@/lib/api-client";
+import { apiClient, apiRequestWithMeta, extractList } from "@/lib/api-client";
 import { buildQueryString } from "@/lib/utils";
 import type {
   CreateReviewPayload,
@@ -12,8 +12,9 @@ export const reviewService = {
     return apiClient.post<Review>(API_ENDPOINTS.REVIEWS.BASE, payload);
   },
 
-  getMyReviews() {
-    return apiClient.get<Review[]>(API_ENDPOINTS.REVIEWS.MY);
+  async getMyReviews() {
+    const res = await apiClient.get<unknown>(API_ENDPOINTS.REVIEWS.MY);
+    return extractList<Review>(res);
   },
 
   getByRestaurant(restaurantId: string, params?: { page?: number; limit?: number }) {

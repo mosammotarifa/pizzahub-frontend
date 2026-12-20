@@ -195,8 +195,8 @@ function MenuCategoriesContent() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {categories.map((cat) => (
-              <TableRow key={cat.id}>
+            {categories.map((cat, idx) => (
+              <TableRow key={cat.id || `${cat.name}-${idx}`}>
                 <TableCell className="font-semibold text-stone-900">
                   {cat.name}
                 </TableCell>

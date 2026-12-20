@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from "@/config/api";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, extractList } from "@/lib/api-client";
 import type { Favorite, FavoriteCheckResponse } from "@/types/favorite.types";
 
 export const favoriteService = {
@@ -9,8 +9,9 @@ export const favoriteService = {
     });
   },
 
-  getMyFavorites() {
-    return apiClient.get<Favorite[]>(API_ENDPOINTS.FAVORITES.MY);
+  async getMyFavorites() {
+    const res = await apiClient.get<unknown>(API_ENDPOINTS.FAVORITES.MY);
+    return extractList<Favorite>(res);
   },
 
   check(restaurantId: string) {

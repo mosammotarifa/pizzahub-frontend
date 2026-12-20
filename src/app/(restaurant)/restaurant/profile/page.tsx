@@ -6,7 +6,12 @@ import { AlertTriangle, Power, RefreshCw } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
 import { ApiError } from "@/lib/api-client";
-import { normalizeEnum } from "@/lib/utils";
+import {
+  getRestaurantAddressParts,
+  getRestaurantEmail,
+  getRestaurantPhone,
+  normalizeEnum,
+} from "@/lib/utils";
 import { categoryService } from "@/services/category.service";
 import { restaurantService } from "@/services/restaurant.service";
 import type { Category } from "@/types/category.types";
@@ -81,17 +86,18 @@ export default function RestaurantProfilePage() {
         }
         if (restRes.status === "fulfilled" && restRes.value) {
           const r = restRes.value;
+          const addr = getRestaurantAddressParts(r);
           setRestaurant(r);
           setLoadError(null);
           reset({
             name: r.name || "",
             description: r.description || "",
-            phone: r.phone || "",
-            email: r.email || "",
-            address: r.address || "",
-            city: r.city || "",
+            phone: getRestaurantPhone(r),
+            email: getRestaurantEmail(r),
+            address: addr.street,
+            city: addr.city,
             categoryId: r.categoryId || "",
-            image: r.image || "",
+            image: r.image || r.logo || "",
             coverImage: r.coverImage || "",
             deliveryFee: r.deliveryFee ?? 0,
             minOrderAmount: r.minOrderAmount ?? 0,
@@ -231,7 +237,9 @@ export default function RestaurantProfilePage() {
               isLoading={toggling}
             >
               <Power className="h-4 w-4" />
-              {restaurant.isOpen ? "Open (Click to Close)" : "Closed (Click to Open)"}
+              {restaurant.isOpen
+                ? "Open (Click to Close)"
+                : "Closed (Click to Open)"}
             </Button>
           </div>
         )}

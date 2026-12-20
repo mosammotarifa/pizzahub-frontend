@@ -14,7 +14,12 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { ApiError } from "@/lib/api-client";
-import { formatCurrency, formatDate, normalizeEnum } from "@/lib/utils";
+import {
+  formatCurrency,
+  formatDate,
+  formatRestaurantAddress,
+  normalizeEnum,
+} from "@/lib/utils";
 import { orderService } from "@/services/order.service";
 import { restaurantService } from "@/services/restaurant.service";
 import type { Order } from "@/types/order.types";
@@ -187,7 +192,7 @@ export default function RestaurantDashboardPage() {
             />
           </div>
           <p className="mt-1 text-sm text-stone-500">
-            {[restaurant.address, restaurant.city].filter(Boolean).join(", ")}
+            {formatRestaurantAddress(restaurant) || "Address not set"}
           </p>
         </div>
 

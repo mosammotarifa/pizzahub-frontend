@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from "@/config/api";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, extractList } from "@/lib/api-client";
 import { buildQueryString } from "@/lib/utils";
 import type {
   Category,
@@ -12,9 +12,12 @@ import type {
 
 export const categoryService = {
   // Global Categories
-  getAll(params?: { isActive?: boolean; search?: string }) {
+  async getAll(params?: { isActive?: boolean; search?: string }) {
     const qs = buildQueryString(params);
-    return apiClient.get<Category[]>(`${API_ENDPOINTS.CATEGORIES.BASE}${qs}`);
+    const res = await apiClient.get<unknown>(
+      `${API_ENDPOINTS.CATEGORIES.BASE}${qs}`,
+    );
+    return extractList<Category>(res);
   },
 
   getById(id: string) {
@@ -47,14 +50,16 @@ export const categoryService = {
   },
 
   // Restaurant Menu Categories
-  getMyMenuCategories() {
-    return apiClient.get<MenuCategory[]>(API_ENDPOINTS.MENU_CATEGORIES.MY);
+  async getMyMenuCategories() {
+    const res = await apiClient.get<unknown>(API_ENDPOINTS.MENU_CATEGORIES.MY);
+    return extractList<MenuCategory>(res);
   },
 
-  getMenuCategoriesByRestaurant(restaurantId: string) {
-    return apiClient.get<MenuCategory[]>(
+  async getMenuCategoriesByRestaurant(restaurantId: string) {
+    const res = await apiClient.get<unknown>(
       API_ENDPOINTS.MENU_CATEGORIES.BY_RESTAURANT(restaurantId),
     );
+    return extractList<MenuCategory>(res);
   },
 
   createMenuCategory(payload: CreateMenuCategoryPayload) {

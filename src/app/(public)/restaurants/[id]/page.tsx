@@ -13,7 +13,13 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { cn, formatCurrency, formatShortDate } from "@/lib/utils";
+import {
+  cn,
+  formatCurrency,
+  formatRestaurantAddress,
+  formatShortDate,
+  getRestaurantPhone,
+} from "@/lib/utils";
 import { categoryService } from "@/services/category.service";
 import { favoriteService } from "@/services/favorite.service";
 import { foodService } from "@/services/food.service";
@@ -230,16 +236,16 @@ export default function RestaurantDetailPage({
           </div>
 
           <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 border-t border-stone-100 pt-4 text-sm text-stone-600">
-            {(restaurant.address || restaurant.city) && (
+            {formatRestaurantAddress(restaurant) && (
               <span className="inline-flex items-center gap-1.5">
                 <MapPin className="h-4 w-4 text-stone-400" />
-                {[restaurant.address, restaurant.city].filter(Boolean).join(", ")}
+                {formatRestaurantAddress(restaurant)}
               </span>
             )}
-            {restaurant.phone && (
+            {getRestaurantPhone(restaurant) && (
               <span className="inline-flex items-center gap-1.5">
                 <Phone className="h-4 w-4 text-stone-400" />
-                {restaurant.phone}
+                {getRestaurantPhone(restaurant)}
               </span>
             )}
             {restaurant.estimatedDeliveryTime && (

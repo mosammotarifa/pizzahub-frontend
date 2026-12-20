@@ -8,6 +8,19 @@ export type RestaurantApprovalStatus =
   | "rejected"
   | "suspended";
 
+export interface RestaurantAddress {
+  street?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postalCode?: string | null;
+  country?: string | null;
+}
+
+export interface RestaurantContact {
+  phone?: string | null;
+  email?: string | null;
+}
+
 export interface Restaurant {
   id: string;
   ownerId?: string;
@@ -19,7 +32,8 @@ export interface Restaurant {
   logo?: string | null;
   phone?: string | null;
   email?: string | null;
-  address?: string | null;
+  contact?: RestaurantContact | null;
+  address?: string | RestaurantAddress | null;
   city?: string | null;
   categoryId?: string | null;
   category?: {
