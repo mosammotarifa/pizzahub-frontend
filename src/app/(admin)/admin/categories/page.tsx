@@ -31,6 +31,7 @@ export default function AdminCategoriesPage() {
   const toast = useToast();
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -46,21 +47,28 @@ export default function AdminCategoriesPage() {
     resolver: zodResolver(categorySchema),
   });
 
-  const loadCategories = useCallback(async () => {
+  const loadCategories = useCallback(() => {
     setLoading(true);
-    try {
-      const data = await categoryService.getAll();
-      setCategories(Array.isArray(data) ? data : []);
-    } catch {
-      setCategories([]);
-    } finally {
-      setLoading(false);
-    }
+    setReloadKey((k) => k + 1);
   }, []);
 
   useEffect(() => {
-    void loadCategories();
-  }, [loadCategories]);
+    let active = true;
+    categoryService
+      .getAll()
+      .then((data) => {
+        if (active) setCategories(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (active) setCategories([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   const openCreate = () => {
     setEditing(null);
@@ -81,9 +89,11 @@ export default function AdminCategoriesPage() {
 
   const onSubmit = async (values: CategoryFormValues) => {
     const payload = {
-      ...values,
-      description: values.description || undefined,
-      image: values.image || undefined,
+      name: values.name.trim(),
+      ...(values.description?.trim()
+        ? { description: values.description.trim() }
+        : {}),
+      ...(values.image ? { image: values.image } : {}),
     };
     try {
       if (editing) {
@@ -94,7 +104,7 @@ export default function AdminCategoriesPage() {
         toast.success("Category created");
       }
       setModalOpen(false);
-      await loadCategories();
+      loadCategories();
     } catch (err) {
       toast.error(
         "Save failed",

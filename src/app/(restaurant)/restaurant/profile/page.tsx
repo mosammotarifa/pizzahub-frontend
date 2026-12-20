@@ -2,9 +2,10 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Power } from "lucide-react";
+import { AlertTriangle, Power, RefreshCw } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
+import { ApiError } from "@/lib/api-client";
 import { normalizeEnum } from "@/lib/utils";
 import { categoryService } from "@/services/category.service";
 import { restaurantService } from "@/services/restaurant.service";
@@ -24,6 +25,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { PageLoader } from "@/components/ui/spinner";
 
@@ -32,6 +34,8 @@ export default function RestaurantProfilePage() {
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [toggling, setToggling] = useState(false);
 
   const {
@@ -59,55 +63,85 @@ export default function RestaurantProfilePage() {
     },
   });
 
-  const loadData = useCallback(async () => {
+  const retryLoad = useCallback(() => {
     setLoading(true);
-    try {
-      const [catRes, restRes] = await Promise.allSettled([
-        categoryService.getAll({ isActive: true }),
-        restaurantService.getMyRestaurant(),
-      ]);
-      if (catRes.status === "fulfilled" && Array.isArray(catRes.value)) {
-        setCategories(catRes.value);
-      }
-      if (restRes.status === "fulfilled" && restRes.value) {
-        const r = restRes.value;
-        setRestaurant(r);
-        reset({
-          name: r.name || "",
-          description: r.description || "",
-          phone: r.phone || "",
-          email: r.email || "",
-          address: r.address || "",
-          city: r.city || "",
-          categoryId: r.categoryId || "",
-          image: r.image || "",
-          coverImage: r.coverImage || "",
-          deliveryFee: r.deliveryFee ?? 0,
-          minOrderAmount: r.minOrderAmount ?? 0,
-          estimatedDeliveryTime: r.estimatedDeliveryTime || "",
-        });
-      } else {
-        setRestaurant(null);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [reset]);
+    setReloadKey((k) => k + 1);
+  }, []);
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    let active = true;
+    Promise.allSettled([
+      categoryService.getAll({ isActive: true }),
+      restaurantService.getMyRestaurant(),
+    ])
+      .then(([catRes, restRes]) => {
+        if (!active) return;
+        if (catRes.status === "fulfilled" && Array.isArray(catRes.value)) {
+          setCategories(catRes.value);
+        }
+        if (restRes.status === "fulfilled" && restRes.value) {
+          const r = restRes.value;
+          setRestaurant(r);
+          setLoadError(null);
+          reset({
+            name: r.name || "",
+            description: r.description || "",
+            phone: r.phone || "",
+            email: r.email || "",
+            address: r.address || "",
+            city: r.city || "",
+            categoryId: r.categoryId || "",
+            image: r.image || "",
+            coverImage: r.coverImage || "",
+            deliveryFee: r.deliveryFee ?? 0,
+            minOrderAmount: r.minOrderAmount ?? 0,
+            estimatedDeliveryTime: r.estimatedDeliveryTime || "",
+          });
+        } else if (restRes.status === "rejected") {
+          const err = restRes.reason;
+          const isNotFound =
+            (err instanceof ApiError && err.status === 404) ||
+            (err instanceof Error &&
+              /not found|no restaurant/i.test(err.message));
+          setRestaurant(null);
+          setLoadError(
+            isNotFound
+              ? null
+              : err instanceof Error
+                ? err.message
+                : "Could not load your restaurant profile",
+          );
+        } else {
+          setRestaurant(null);
+          setLoadError(null);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [reset, reloadKey]);
 
   const onSubmit = async (values: RestaurantFormValues) => {
     const payload = {
-      ...values,
-      description: values.description || undefined,
-      phone: values.phone || undefined,
-      email: values.email || undefined,
+      name: values.name.trim(),
+      address: values.address.trim(),
+      city: values.city.trim(),
+      description: values.description?.trim() || undefined,
+      phone: values.phone?.trim() || undefined,
+      email: values.email?.trim() || undefined,
       categoryId: values.categoryId || undefined,
       image: values.image || undefined,
       coverImage: values.coverImage || undefined,
-      estimatedDeliveryTime: values.estimatedDeliveryTime || undefined,
+      deliveryFee: Number.isFinite(values.deliveryFee)
+        ? values.deliveryFee
+        : undefined,
+      minOrderAmount: Number.isFinite(values.minOrderAmount)
+        ? values.minOrderAmount
+        : undefined,
+      estimatedDeliveryTime: values.estimatedDeliveryTime?.trim() || undefined,
     };
 
     try {
@@ -153,6 +187,24 @@ export default function RestaurantProfilePage() {
   };
 
   if (loading) return <PageLoader message="Loading restaurant profile..." />;
+
+  if (loadError) {
+    return (
+      <div className="py-10">
+        <EmptyState
+          icon={<AlertTriangle className="h-6 w-6" />}
+          title="Could not load restaurant profile"
+          description={loadError}
+          action={
+            <Button onClick={retryLoad}>
+              <RefreshCw className="h-4 w-4" />
+              Retry
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
 
   const approval = normalizeEnum(restaurant?.approvalStatus);
 
