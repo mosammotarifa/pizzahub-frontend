@@ -8,7 +8,7 @@ import React, {
   useState,
 } from "react";
 import type { UserRole } from "@/config/auth";
-import { useSession } from "@/lib/auth-client";
+import { authClient, useSession } from "@/lib/auth-client";
 import { authService } from "@/services/auth.service";
 import type { AuthUser } from "@/types/auth.types";
 
@@ -39,29 +39,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const sessionUser = session?.user as Record<string, unknown> | undefined;
   const sessionUserId = sessionUser?.id ? String(sessionUser.id) : null;
 
-  const fetchProfile = useCallback(async () => {
-    if (!sessionUser) return;
+  const refreshUser = useCallback(async () => {
+    await refetch();
+    const fresh = await authClient.getSession().catch(() => null);
+    const freshUser = (fresh as { data?: { user?: Record<string, unknown> } } | null)
+      ?.data?.user;
+    if (!freshUser) {
+      setProfileUser(null);
+      return;
+    }
     setProfileLoading(true);
     try {
       const profile = await authService.getProfile();
       setProfileUser({
         ...profile,
-        role: normalizeRole(profile.role ?? sessionUser.role),
+        role: normalizeRole(profile.role ?? freshUser.role),
       });
     } catch {
       setProfileUser({
-        id: String(sessionUser.id ?? ""),
-        name: String(sessionUser.name ?? ""),
-        email: String(sessionUser.email ?? ""),
-        emailVerified: Boolean(sessionUser.emailVerified),
-        image: (sessionUser.image as string | null | undefined) ?? null,
-        phone: (sessionUser.phone as string | null | undefined) ?? null,
-        role: normalizeRole(sessionUser.role),
+        id: String(freshUser.id ?? ""),
+        name: String(freshUser.name ?? ""),
+        email: String(freshUser.email ?? ""),
+        emailVerified: Boolean(freshUser.emailVerified),
+        image: (freshUser.image as string | null | undefined) ?? null,
+        phone: (freshUser.phone as string | null | undefined) ?? null,
+        role: normalizeRole(freshUser.role),
       });
     } finally {
       setProfileLoading(false);
     }
-  }, [sessionUser]);
+  }, [refetch]);
 
   useEffect(() => {
     if (isPending || !sessionUser) return;
@@ -82,11 +89,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       active = false;
     };
   }, [isPending, sessionUser]);
-
-  const refreshUser = useCallback(async () => {
-    await refetch();
-    await fetchProfile();
-  }, [refetch, fetchProfile]);
 
   const logout = useCallback(async () => {
     await authService.logout();
