@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Check, MapPin, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
+import { getFriendlyErrorMessage } from "@/lib/utils";
 import { addressService } from "@/services/address.service";
 import type { Address } from "@/types/address.types";
 import {
@@ -112,17 +113,17 @@ export default function AddressesPage() {
     try {
       if (editing) {
         await addressService.update(editing.id, values);
-        toast.success("Address updated");
+        toast.success("Address updated", "Your delivery address changes have been saved.");
       } else {
         await addressService.create(values);
-        toast.success("Address added");
+        toast.success("Address saved", "Your new delivery address is ready to use at checkout.");
       }
       setModalOpen(false);
       await loadAddresses();
     } catch (err) {
       toast.error(
-        "Save failed",
-        err instanceof Error ? err.message : "Could not save address",
+        "Couldn't save address",
+        getFriendlyErrorMessage(err, "Please check your address fields and try again."),
       );
     }
   };
@@ -130,12 +131,12 @@ export default function AddressesPage() {
   const handleSetDefault = async (id: string) => {
     try {
       await addressService.setDefault(id);
-      toast.success("Default address updated");
+      toast.success("Default address updated", "This address will be selected first at checkout.");
       await loadAddresses();
     } catch (err) {
       toast.error(
-        "Failed",
-        err instanceof Error ? err.message : "Could not set default",
+        "Couldn't update default address",
+        getFriendlyErrorMessage(err, "Please try again."),
       );
     }
   };
@@ -143,12 +144,12 @@ export default function AddressesPage() {
   const handleRestore = async (id: string) => {
     try {
       await addressService.restore(id);
-      toast.success("Address restored");
+      toast.success("Address restored", "This address is back in your active addresses.");
       await loadAddresses();
     } catch (err) {
       toast.error(
-        "Restore failed",
-        err instanceof Error ? err.message : "Could not restore address",
+        "Couldn't restore address",
+        getFriendlyErrorMessage(err, "Please try restoring this address again."),
       );
     }
   };
@@ -158,17 +159,17 @@ export default function AddressesPage() {
     try {
       if (deleteTarget.permanent) {
         await addressService.permanentlyDelete(deleteTarget.id);
-        toast.info("Address permanently deleted");
+        toast.info("Address deleted permanently", "That address has been removed from your account.");
       } else {
         await addressService.softDelete(deleteTarget.id);
-        toast.info("Address moved to trash");
+        toast.info("Address moved to trash", "You can restore it anytime from Deleted Addresses.");
       }
       setDeleteTarget(null);
       await loadAddresses();
     } catch (err) {
       toast.error(
-        "Delete failed",
-        err instanceof Error ? err.message : "Could not delete address",
+        "Couldn't remove address",
+        getFriendlyErrorMessage(err, "Please try again."),
       );
     }
   };

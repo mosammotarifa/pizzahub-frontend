@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { getFriendlyErrorMessage } from "@/lib/utils";
 import { uploadService } from "@/services/upload.service";
 import type { UploadContext } from "@/types/upload.types";
 import { Button } from "@/components/ui/button";
@@ -33,12 +34,12 @@ export function ImageUpload({
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      toast.error("Invalid file", "Please select an image file.");
+      toast.error("Unsupported file type", "Please choose a PNG, JPG, or WebP image.");
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("File too large", "Maximum image size is 5MB.");
+      toast.error("Image is too large", "Please select an image smaller than 5 MB.");
       return;
     }
 
@@ -46,11 +47,12 @@ export function ImageUpload({
     try {
       const url = await uploadService.uploadImage(file, context);
       onChange(url);
-      toast.success("Image uploaded");
+      toast.success("Photo uploaded", "Your image is ready to save.");
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : "Could not upload image";
-      toast.error("Upload failed", msg);
+      toast.error(
+        "Couldn't upload photo",
+        getFriendlyErrorMessage(err, "Please try another image or paste an image URL below."),
+      );
     } finally {
       setIsUploading(false);
       if (inputRef.current) inputRef.current.value = "";

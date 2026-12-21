@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil, Pizza, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getFriendlyErrorMessage } from "@/lib/utils";
 import { categoryService } from "@/services/category.service";
 import { foodService } from "@/services/food.service";
 import type { MenuCategory } from "@/types/category.types";
@@ -146,17 +146,17 @@ function RestaurantFoodsContent() {
     try {
       if (editing) {
         await foodService.update(editing.id, payload);
-        toast.success("Food item updated");
+        toast.success("Dish updated", "Your menu item changes have been saved.");
       } else {
         await foodService.create(payload);
-        toast.success("Food item created");
+        toast.success("Dish added to menu", "Customers can now see this item.");
       }
       setModalOpen(false);
       loadData();
     } catch (err) {
       toast.error(
-        "Save failed",
-        err instanceof Error ? err.message : "Could not save food item",
+        "Couldn't save dish",
+        getFriendlyErrorMessage(err, "Please check the dish details and try again."),
       );
     }
   };
@@ -165,13 +165,16 @@ function RestaurantFoodsContent() {
     try {
       await foodService.updateAvailability(food.id, !food.isAvailable);
       toast.success(
-        !food.isAvailable ? "Marked available" : "Marked unavailable",
+        !food.isAvailable ? "Dish is now available" : "Dish marked sold out",
+        !food.isAvailable
+          ? "Customers can order this dish again."
+          : "Customers cannot add this dish while unavailable.",
       );
       loadData();
     } catch (err) {
       toast.error(
-        "Failed",
-        err instanceof Error ? err.message : "Could not update availability",
+        "Couldn't update availability",
+        getFriendlyErrorMessage(err, "Please try again."),
       );
     }
   };
@@ -179,12 +182,12 @@ function RestaurantFoodsContent() {
   const handleRestore = async (id: string) => {
     try {
       await foodService.restore(id);
-      toast.success("Food item restored");
+      toast.success("Dish restored", "The item is back on your active menu.");
       loadData();
     } catch (err) {
       toast.error(
-        "Restore failed",
-        err instanceof Error ? err.message : "Could not restore food item",
+        "Couldn't restore dish",
+        getFriendlyErrorMessage(err, "Please try restoring this dish again."),
       );
     }
   };
@@ -194,17 +197,17 @@ function RestaurantFoodsContent() {
     try {
       if (deleteTarget.permanent) {
         await foodService.permanentlyDelete(deleteTarget.id);
-        toast.info("Food item permanently deleted");
+        toast.info("Dish deleted permanently", "That item has been removed from your menu.");
       } else {
         await foodService.softDelete(deleteTarget.id);
-        toast.info("Food item moved to trash");
+        toast.info("Dish moved to trash", "You can restore it anytime from the Trash tab.");
       }
       setDeleteTarget(null);
       loadData();
     } catch (err) {
       toast.error(
-        "Delete failed",
-        err instanceof Error ? err.message : "Could not delete food item",
+        "Couldn't remove dish",
+        getFriendlyErrorMessage(err, "Please try again."),
       );
     }
   };

@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   formatCurrency,
   formatDate,
+  getFriendlyErrorMessage,
   normalizeEnum,
   titleCaseEnum,
 } from "@/lib/utils";
@@ -81,12 +82,15 @@ export default function AdminOrdersPage() {
     setUpdatingId(orderId);
     try {
       await orderService.updateOrderStatusForAdmin(orderId, nextStatus);
-      toast.success("Order updated", titleCaseEnum(nextStatus));
+      toast.success(
+        "Order status updated",
+        `This order is now marked as ${titleCaseEnum(nextStatus)}.`,
+      );
       await loadOrders();
     } catch (err) {
       toast.error(
-        "Update failed",
-        err instanceof Error ? err.message : "Could not update order",
+        "Couldn't update order status",
+        getFriendlyErrorMessage(err, "Please check the order status and try again."),
       );
     } finally {
       setUpdatingId(null);

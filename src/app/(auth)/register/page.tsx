@@ -9,7 +9,7 @@ import { useForm } from "react-hook-form";
 import { ROLE_DEFAULT_REDIRECT } from "@/config/auth";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
+import { cn, getFriendlyErrorMessage } from "@/lib/utils";
 import { authService } from "@/services/auth.service";
 import {
   registerSchema,
@@ -70,15 +70,17 @@ function RegisterForm() {
       toast.success(
         "Account created!",
         values.role === "restaurant"
-          ? "Complete your restaurant registration in the portal."
-          : "Welcome to PizzaHub!",
+          ? "Next, complete your restaurant profile in the portal."
+          : "Welcome to PizzaHub—happy ordering!",
       );
       router.push(ROLE_DEFAULT_REDIRECT[values.role]);
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : "Could not create account";
+      const msg = getFriendlyErrorMessage(
+        err,
+        "Please review your details and try again.",
+      );
       setServerError(msg);
-      toast.error("Registration failed", msg);
+      toast.error("Couldn't create account", msg);
     }
   };
 

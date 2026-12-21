@@ -43,10 +43,10 @@ export function DashboardShell({
   const handleLogout = async () => {
     try {
       await logout();
-      toast.info("Signed out");
+      toast.info("Signed out", "You have been logged out safely.");
       router.push("/login");
     } catch {
-      toast.error("Logout failed");
+      toast.error("Couldn't sign out", "Please try logging out again.");
     }
   };
 

@@ -8,6 +8,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { getFriendlyErrorMessage } from "@/lib/utils";
 import { cartService } from "@/services/cart.service";
 import type { Cart, CartItem } from "@/types/cart.types";
 import { useAuthContext } from "./auth-provider";
@@ -73,18 +74,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const addItem = useCallback(
     async (foodId: string, quantity = 1) => {
       if (!isCustomer) {
-        toast.info("Sign in required", "Please log in as a customer to add items to your cart.");
+        toast.info(
+          "Please sign in",
+          "Log in with a customer account to add items to your cart.",
+        );
         return false;
       }
       try {
         const updated = await cartService.addToCart({ foodId, quantity });
         setRawCart(updated);
-        toast.success("Added to cart");
+        toast.success("Added to your cart", "You can review or adjust items in your cart.");
         return true;
       } catch (err) {
-        const message =
-          err instanceof Error ? err.message : "Could not add item to cart";
-        toast.error("Cart update failed", message);
+        toast.error(
+          "Couldn't add item to cart",
+          getFriendlyErrorMessage(err, "Please try adding this item again."),
+        );
         return false;
       }
     },
@@ -97,6 +102,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         if (quantity <= 0) {
           const updated = await cartService.removeItem(foodId);
           setRawCart(updated);
+          toast.info("Item removed", "The item was removed from your cart.");
           return;
         }
         const updated = await cartService.updateItemQuantity(foodId, {
@@ -104,9 +110,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         });
         setRawCart(updated);
       } catch (err) {
-        const message =
-          err instanceof Error ? err.message : "Failed to update quantity";
-        toast.error("Cart error", message);
+        toast.error(
+          "Couldn't update quantity",
+          getFriendlyErrorMessage(err, "Please try updating the quantity again."),
+        );
       }
     },
     [toast],
@@ -117,11 +124,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       try {
         const updated = await cartService.removeItem(foodId);
         setRawCart(updated);
-        toast.info("Item removed from cart");
+        toast.info("Item removed", "That item has been removed from your cart.");
       } catch (err) {
-        const message =
-          err instanceof Error ? err.message : "Failed to remove item";
-        toast.error("Cart error", message);
+        toast.error(
+          "Couldn't remove item",
+          getFriendlyErrorMessage(err, "Please try removing the item again."),
+        );
       }
     },
     [toast],
@@ -131,11 +139,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       await cartService.clearCart();
       setRawCart({ items: [], subtotal: 0, totalAmount: 0, totalItems: 0 });
-      toast.info("Cart cleared");
+      toast.info("Cart cleared", "All items have been removed from your cart.");
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Failed to clear cart";
-      toast.error("Cart error", message);
+      toast.error(
+        "Couldn't clear cart",
+        getFriendlyErrorMessage(err, "Please try clearing your cart again."),
+      );
     }
   }, [toast]);
 

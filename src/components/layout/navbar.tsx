@@ -33,11 +33,11 @@ export function Navbar() {
   const handleLogout = async () => {
     try {
       await logout();
-      toast.info("Signed out");
+      toast.info("Signed out", "You have been logged out safely.");
       setMobileOpen(false);
       router.push("/");
     } catch {
-      toast.error("Logout failed");
+      toast.error("Couldn't sign out", "Please try logging out again.");
     }
   };
 

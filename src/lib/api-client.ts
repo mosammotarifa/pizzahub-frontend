@@ -42,6 +42,22 @@ async function parseResponseBody(response: Response): Promise<unknown> {
   }
 }
 
+function humanizeFieldName(field: string): string {
+  if (!field) return "";
+  const cleaned = field.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[._-]+/g, " ");
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+function humanizeValidationText(msg: string): string {
+  if (/expected .*, received undefined/i.test(msg)) {
+    return "is required";
+  }
+  if (/unrecognized key/i.test(msg)) {
+    return msg.replace(/unrecognized keys?/i, "Unsupported field");
+  }
+  return msg;
+}
+
 function formatErrorItem(item: unknown): string | null {
   if (!item || typeof item !== "object") return null;
   const obj = item as Record<string, unknown>;
@@ -52,9 +68,11 @@ function formatErrorItem(item: unknown): string | null {
       : typeof obj.field === "string"
         ? obj.field
         : "";
-  const msg = typeof obj.message === "string" ? obj.message : "";
-  if (!msg) return null;
-  return path ? `${path}: ${msg}` : msg;
+  const rawMsg = typeof obj.message === "string" ? obj.message : "";
+  if (!rawMsg) return null;
+  const msg = humanizeValidationText(rawMsg);
+  const label = humanizeFieldName(path);
+  return label ? `${label} ${msg.startsWith("is ") ? msg : `— ${msg}`}` : msg;
 }
 
 function extractErrorMessage(payload: unknown, fallback: string): string {
@@ -71,14 +89,14 @@ function extractErrorMessage(payload: unknown, fallback: string): string {
       ? listCandidate
           .map(formatErrorItem)
           .filter((v): v is string => Boolean(v))
-          .join("; ")
+          .join(" • ")
       : "";
 
     if (typeof record.message === "string" && record.message.trim()) {
-      return detailed ? `${record.message} (${detailed})` : record.message;
+      return detailed ? `${record.message}: ${detailed}` : record.message;
     }
     if (typeof record.error === "string" && record.error.trim()) {
-      return detailed ? `${record.error} (${detailed})` : record.error;
+      return detailed ? `${record.error}: ${detailed}` : record.error;
     }
     if (detailed) return detailed;
   }

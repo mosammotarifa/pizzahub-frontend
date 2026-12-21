@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { MessageSquare, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { formatShortDate } from "@/lib/utils";
+import { formatShortDate, getFriendlyErrorMessage } from "@/lib/utils";
 import { reviewService } from "@/services/review.service";
 import type { Review } from "@/types/review.types";
 import { Pagination } from "@/components/shared/pagination";
@@ -65,13 +65,13 @@ export default function AdminReviewsPage() {
     if (!deleteId) return;
     try {
       await reviewService.deleteForAdmin(deleteId);
-      toast.info("Review deleted");
+      toast.info("Review removed", "The review has been permanently deleted.");
       setDeleteId(null);
       await loadReviews();
     } catch (err) {
       toast.error(
-        "Delete failed",
-        err instanceof Error ? err.message : "Could not delete review",
+        "Couldn't delete review",
+        getFriendlyErrorMessage(err, "Please try deleting this review again."),
       );
     }
   };

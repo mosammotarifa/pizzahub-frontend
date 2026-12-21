@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Heart, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { getFriendlyErrorMessage } from "@/lib/utils";
 import { favoriteService } from "@/services/favorite.service";
 import type { Favorite } from "@/types/favorite.types";
 import { RestaurantCard } from "@/components/restaurant/restaurant-card";
@@ -40,11 +41,11 @@ export default function FavoritesPage() {
       setFavorites((prev) =>
         prev.filter((f) => f.restaurantId !== restaurantId),
       );
-      toast.info("Removed from favorites");
+      toast.info("Removed from favorites", "This restaurant was removed from your saved list.");
     } catch (err) {
       toast.error(
-        "Failed",
-        err instanceof Error ? err.message : "Could not remove favorite",
+        "Couldn't remove favorite",
+        getFriendlyErrorMessage(err, "Please try again."),
       );
     }
   };

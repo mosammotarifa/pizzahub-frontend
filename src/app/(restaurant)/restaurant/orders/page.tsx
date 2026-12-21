@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   formatCurrency,
   formatDate,
+  getFriendlyErrorMessage,
   normalizeEnum,
   titleCaseEnum,
 } from "@/lib/utils";
@@ -91,15 +92,18 @@ function RestaurantOrdersContent() {
         orderId,
         nextStatus,
       );
-      toast.success("Order status updated", titleCaseEnum(nextStatus));
+      toast.success(
+        "Order status updated",
+        `This order is now marked as ${titleCaseEnum(nextStatus)}.`,
+      );
       if (selectedOrder?.id === orderId) {
         setSelectedOrder(updated);
       }
       loadOrders();
     } catch (err) {
       toast.error(
-        "Status update failed",
-        err instanceof Error ? err.message : "Could not update order",
+        "Couldn't update order status",
+        getFriendlyErrorMessage(err, "Please check the order status and try again."),
       );
     } finally {
       setUpdatingId(null);

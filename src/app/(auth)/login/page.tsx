@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { ROLE_DEFAULT_REDIRECT, type UserRole } from "@/config/auth";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
+import { getFriendlyErrorMessage } from "@/lib/utils";
 import { authService } from "@/services/auth.service";
 import {
   loginSchema,
@@ -56,7 +57,7 @@ function LoginForm() {
     try {
       const data = await authService.login(values);
       await refreshUser();
-      toast.success("Welcome back!");
+      toast.success("Welcome back!", "You are now signed in to PizzaHub.");
       const userObj = (data as { user?: { role?: UserRole } } | undefined)?.user;
       const targetRole = userObj?.role || "customer";
       router.push(
@@ -65,9 +66,12 @@ function LoginForm() {
           "/",
       );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Unable to sign in";
+      const msg = getFriendlyErrorMessage(
+        err,
+        "Please check your email and password and try again.",
+      );
       setServerError(msg);
-      toast.error("Login failed", msg);
+      toast.error("Couldn't sign in", msg);
     }
   };
 

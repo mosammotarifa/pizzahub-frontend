@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { getFriendlyErrorMessage } from "@/lib/utils";
 import { authService } from "@/services/auth.service";
 import type { UpdateProfilePayload } from "@/types/auth.types";
 import { useAuth } from "./use-auth";
@@ -17,12 +18,13 @@ export function useProfile() {
       try {
         const updated = await authService.updateProfile(payload);
         await refreshUser();
-        toast.success("Profile updated", "Your account details have been saved.");
+        toast.success("Profile saved", "Your account details have been updated.");
         return updated;
       } catch (err) {
-        const message =
-          err instanceof Error ? err.message : "Failed to update profile";
-        toast.error("Update failed", message);
+        toast.error(
+          "Couldn't save profile",
+          getFriendlyErrorMessage(err, "Please check your details and try again."),
+        );
         throw err;
       } finally {
         setIsUpdating(false);

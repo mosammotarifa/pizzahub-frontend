@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   formatCurrency,
   formatDate,
+  getFriendlyErrorMessage,
   normalizeEnum,
   titleCaseEnum,
 } from "@/lib/utils";
@@ -77,13 +78,13 @@ export default function CustomerOrderDetailPage({
     setCancelling(true);
     try {
       await orderService.cancelMyOrder(id);
-      toast.info("Order cancelled");
+      toast.info("Order cancelled", "Your order has been cancelled.");
       setCancelOpen(false);
       await loadOrder();
     } catch (err) {
       toast.error(
-        "Cannot cancel order",
-        err instanceof Error ? err.message : "Cancellation failed",
+        "Couldn't cancel order",
+        getFriendlyErrorMessage(err, "This order may already be preparing."),
       );
     } finally {
       setCancelling(false);
@@ -96,12 +97,12 @@ export default function CustomerOrderDetailPage({
     try {
       const session = await paymentService.createStripeCheckoutSession(order.id);
       const url = session.url || session.checkoutUrl;
-      if (!url) throw new Error("Stripe session URL missing");
+      if (!url) throw new Error("Payment checkout link is unavailable right now.");
       window.location.href = url;
     } catch (err) {
       toast.error(
-        "Payment error",
-        err instanceof Error ? err.message : "Could not initiate Stripe",
+        "Couldn't start payment",
+        getFriendlyErrorMessage(err, "Please try starting Stripe checkout again."),
       );
       setPayingStripe(false);
     }
@@ -117,11 +118,11 @@ export default function CustomerOrderDetailPage({
         comment: values.comment || undefined,
       });
       setReviewSubmitted(true);
-      toast.success("Thank you for your review!");
+      toast.success("Thanks for your review!", "Your feedback helps other customers.");
     } catch (err) {
       toast.error(
-        "Review failed",
-        err instanceof Error ? err.message : "Could not submit review",
+        "Couldn't submit review",
+        getFriendlyErrorMessage(err, "Please try submitting your review again."),
       );
     }
   };

@@ -7,7 +7,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useProfile } from "@/hooks/use-profile";
 import { useToast } from "@/hooks/use-toast";
-import { formatShortDate } from "@/lib/utils";
+import { formatShortDate, getFriendlyErrorMessage } from "@/lib/utils";
 import { reviewService } from "@/services/review.service";
 import type { Review } from "@/types/review.types";
 import {
@@ -110,13 +110,13 @@ export default function CustomerProfilePage() {
         rating: values.rating,
         comment: values.comment || undefined,
       });
-      toast.success("Review updated");
+      toast.success("Review updated", "Your changes have been saved.");
       setEditingReview(null);
       await loadReviews();
     } catch (err) {
       toast.error(
-        "Update failed",
-        err instanceof Error ? err.message : "Could not update review",
+        "Couldn't update review",
+        getFriendlyErrorMessage(err, "Please try saving your review again."),
       );
     }
   };
@@ -125,13 +125,13 @@ export default function CustomerProfilePage() {
     if (!deletingReviewId) return;
     try {
       await reviewService.deleteMyReview(deletingReviewId);
-      toast.info("Review deleted");
+      toast.info("Review deleted", "Your review has been removed.");
       setDeletingReviewId(null);
       await loadReviews();
     } catch (err) {
       toast.error(
-        "Delete failed",
-        err instanceof Error ? err.message : "Could not delete review",
+        "Couldn't delete review",
+        getFriendlyErrorMessage(err, "Please try deleting this review again."),
       );
     }
   };

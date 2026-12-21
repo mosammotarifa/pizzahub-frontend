@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   formatCurrency,
   formatDate,
+  getFriendlyErrorMessage,
   normalizeEnum,
   titleCaseEnum,
 } from "@/lib/utils";
@@ -79,14 +80,14 @@ export default function AdminPaymentsPage() {
         refundTarget.orderId,
         refundReason.trim() || undefined,
       );
-      toast.success("Refund issued successfully");
+      toast.success("Refund issued", "The Stripe refund has been processed.");
       setRefundTarget(null);
       setRefundReason("");
       await loadPayments();
     } catch (err) {
       toast.error(
-        "Refund failed",
-        err instanceof Error ? err.message : "Could not process refund",
+        "Couldn't issue refund",
+        getFriendlyErrorMessage(err, "Please check payment eligibility and try again."),
       );
     } finally {
       setRefunding(false);

@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   formatRestaurantAddress,
   formatShortDate,
+  getFriendlyErrorMessage,
   getRestaurantCity,
   getRestaurantEmail,
   getRestaurantPhone,
@@ -85,13 +86,22 @@ export default function AdminRestaurantsPage() {
         id,
         approvalStatus,
       );
-      toast.success(`Restaurant ${approvalStatus.toLowerCase()}`);
+      const statusMessages: Record<string, string> = {
+        APPROVED: "This restaurant can now open its menu and accept orders.",
+        REJECTED: "The restaurant owner will be notified of the rejection.",
+        SUSPENDED: "This restaurant has been suspended from the storefront.",
+      };
+      toast.success(
+        `Restaurant ${approvalStatus.toLowerCase()}`,
+        statusMessages[String(approvalStatus).toUpperCase()] ||
+          "Approval status updated.",
+      );
       if (selected?.id === id) setSelected(updated);
       await loadRestaurants();
     } catch (err) {
       toast.error(
-        "Update failed",
-        err instanceof Error ? err.message : "Could not update approval status",
+        "Couldn't update approval status",
+        getFriendlyErrorMessage(err, "Please try updating this restaurant again."),
       );
     } finally {
       setActingId(null);
@@ -102,13 +112,13 @@ export default function AdminRestaurantsPage() {
     if (!deleteId) return;
     try {
       await restaurantService.deleteForAdmin(deleteId);
-      toast.info("Restaurant permanently deleted");
+      toast.info("Restaurant deleted", "The restaurant has been permanently removed.");
       setDeleteId(null);
       await loadRestaurants();
     } catch (err) {
       toast.error(
-        "Delete failed",
-        err instanceof Error ? err.message : "Could not delete restaurant",
+        "Couldn't delete restaurant",
+        getFriendlyErrorMessage(err, "Please try again."),
       );
     }
   };

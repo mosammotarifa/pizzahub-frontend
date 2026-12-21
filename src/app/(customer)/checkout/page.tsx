@@ -15,7 +15,7 @@ import {
 import { useForm } from "react-hook-form";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, getFriendlyErrorMessage } from "@/lib/utils";
 import { addressService } from "@/services/address.service";
 import { orderService } from "@/services/order.service";
 import { paymentService } from "@/services/payment.service";
@@ -101,12 +101,12 @@ export default function CheckoutPage() {
       }
 
       await refreshCart();
-      toast.success("Order placed!", "Your order has been sent to the restaurant.");
+      toast.success("Order placed!", "The restaurant has received your order.");
       router.push(`/orders/${order.id}`);
     } catch (err) {
       toast.error(
-        "Checkout failed",
-        err instanceof Error ? err.message : "Could not complete your order",
+        "Couldn't place order",
+        getFriendlyErrorMessage(err, "Please check your delivery details and try again."),
       );
     } finally {
       setSubmitting(false);

@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { FolderKanban, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
+import { getFriendlyErrorMessage } from "@/lib/utils";
 import { categoryService } from "@/services/category.service";
 import type { MenuCategory } from "@/types/category.types";
 import {
@@ -105,17 +106,17 @@ function MenuCategoriesContent() {
     try {
       if (editing) {
         await categoryService.updateMenuCategory(editing.id, payload);
-        toast.success("Menu category updated");
+        toast.success("Menu category updated", "Your menu section changes are live.");
       } else {
         await categoryService.createMenuCategory(payload);
-        toast.success("Menu category created");
+        toast.success("Menu category created", "You can now assign dishes to this section.");
       }
       setModalOpen(false);
       loadCategories();
     } catch (err) {
       toast.error(
-        "Save failed",
-        err instanceof Error ? err.message : "Could not save menu category",
+        "Couldn't save menu category",
+        getFriendlyErrorMessage(err, "Please check the category name and try again."),
       );
     }
   };
@@ -142,12 +143,15 @@ function MenuCategoriesContent() {
         ),
       );
       toast.success(
-        nextIsActive ? "Category activated" : "Category deactivated",
+        nextIsActive ? "Menu category activated" : "Menu category deactivated",
+        nextIsActive
+          ? "Customers can now see this section on your menu."
+          : "This section is hidden from your menu until reactivated.",
       );
     } catch (err) {
       toast.error(
-        "Failed",
-        err instanceof Error ? err.message : "Could not change status",
+        "Couldn't update category status",
+        getFriendlyErrorMessage(err, "Please try again."),
       );
     }
   };
@@ -156,13 +160,13 @@ function MenuCategoriesContent() {
     if (!deleteId) return;
     try {
       await categoryService.permanentlyDeleteMenuCategory(deleteId);
-      toast.info("Menu category deleted");
+      toast.info("Menu category deleted", "That menu section has been removed.");
       setDeleteId(null);
       loadCategories();
     } catch (err) {
       toast.error(
-        "Delete failed",
-        err instanceof Error ? err.message : "Could not delete menu category",
+        "Couldn't delete menu category",
+        getFriendlyErrorMessage(err, "Make sure no dishes depend on this section and try again."),
       );
     }
   };

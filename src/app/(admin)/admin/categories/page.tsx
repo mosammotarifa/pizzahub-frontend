@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil, Plus, Power, Tags, Trash2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
-import { toSlug } from "@/lib/utils";
+import { getFriendlyErrorMessage, toSlug } from "@/lib/utils";
 import { categoryService } from "@/services/category.service";
 import type { Category } from "@/types/category.types";
 import {
@@ -131,17 +131,17 @@ export default function AdminCategoriesPage() {
     try {
       if (editing) {
         await categoryService.update(editing.id, payload);
-        toast.success("Category updated");
+        toast.success("Category updated", "Your category changes are saved.");
       } else {
         await categoryService.create(payload);
-        toast.success("Category created");
+        toast.success("Category created", "Restaurants can now select this category.");
       }
       setModalOpen(false);
       loadCategories();
     } catch (err) {
       toast.error(
-        "Save failed",
-        err instanceof Error ? err.message : "Could not save category",
+        "Couldn't save category",
+        getFriendlyErrorMessage(err, "Please check the category fields and try again."),
       );
     }
   };
@@ -167,11 +167,14 @@ export default function AdminCategoriesPage() {
       );
       toast.success(
         nextIsActive ? "Category activated" : "Category deactivated",
+        nextIsActive
+          ? `${cat.name} is now visible across the storefront.`
+          : `${cat.name} is now hidden from public filters.`,
       );
     } catch (err) {
       toast.error(
-        "Update failed",
-        err instanceof Error ? err.message : "Could not update status",
+        "Couldn't update category status",
+        getFriendlyErrorMessage(err, "Please try again."),
       );
     } finally {
       setTogglingId(null);
@@ -182,13 +185,13 @@ export default function AdminCategoriesPage() {
     if (!deleteId) return;
     try {
       await categoryService.permanentlyDelete(deleteId);
-      toast.info("Category permanently deleted");
+      toast.info("Category deleted", "The category has been permanently removed.");
       setDeleteId(null);
       await loadCategories();
     } catch (err) {
       toast.error(
-        "Delete failed",
-        err instanceof Error ? err.message : "Could not delete category",
+        "Couldn't delete category",
+        getFriendlyErrorMessage(err, "Make sure no restaurants rely on this category and try again."),
       );
     }
   };

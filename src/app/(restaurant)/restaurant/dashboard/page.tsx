@@ -18,6 +18,7 @@ import {
   formatCurrency,
   formatDate,
   formatRestaurantAddress,
+  getFriendlyErrorMessage,
   normalizeEnum,
 } from "@/lib/utils";
 import { orderService } from "@/services/order.service";
@@ -111,12 +112,15 @@ export default function RestaurantDashboardPage() {
       );
       setRestaurant(updated);
       toast.success(
-        updated.isOpen ? "Restaurant is now Open" : "Restaurant is now Closed",
+        updated.isOpen ? "Restaurant is now open" : "Restaurant is now closed",
+        updated.isOpen
+          ? "Customers can now place orders from your menu."
+          : "New orders are paused until you reopen.",
       );
     } catch (err) {
       toast.error(
-        "Update failed",
-        err instanceof Error ? err.message : "Could not change open status",
+        "Couldn't change restaurant status",
+        getFriendlyErrorMessage(err, "Please try again."),
       );
     } finally {
       setToggling(false);

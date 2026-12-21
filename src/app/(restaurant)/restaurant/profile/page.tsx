@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
 import { ApiError } from "@/lib/api-client";
 import {
+  getFriendlyErrorMessage,
   getRestaurantAddressParts,
   getRestaurantEmail,
   getRestaurantPhone,
@@ -154,19 +155,19 @@ export default function RestaurantProfilePage() {
       if (restaurant) {
         const updated = await restaurantService.updateMyRestaurant(payload);
         setRestaurant(updated);
-        toast.success("Restaurant profile updated");
+        toast.success("Restaurant profile saved", "Your business details have been updated.");
       } else {
         const created = await restaurantService.create(payload);
         setRestaurant(created);
         toast.success(
-          "Restaurant registered!",
-          "Your application is now pending admin approval.",
+          "Restaurant submitted!",
+          "Your application is now waiting for admin approval.",
         );
       }
     } catch (err) {
       toast.error(
-        "Save failed",
-        err instanceof Error ? err.message : "Could not save restaurant",
+        "Couldn't save restaurant profile",
+        getFriendlyErrorMessage(err, "Please check your restaurant details and try again."),
       );
     }
   };
@@ -180,12 +181,15 @@ export default function RestaurantProfilePage() {
       );
       setRestaurant(updated);
       toast.success(
-        updated.isOpen ? "Restaurant opened" : "Restaurant closed",
+        updated.isOpen ? "Restaurant is now open" : "Restaurant is now closed",
+        updated.isOpen
+          ? "Customers can now browse and order from your menu."
+          : "Your storefront is temporarily closed for new orders.",
       );
     } catch (err) {
       toast.error(
-        "Failed",
-        err instanceof Error ? err.message : "Could not toggle status",
+        "Couldn't update open status",
+        getFriendlyErrorMessage(err, "Please try again."),
       );
     } finally {
       setToggling(false);

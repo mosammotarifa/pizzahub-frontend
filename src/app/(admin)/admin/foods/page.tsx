@@ -9,7 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency, getFriendlyErrorMessage } from "@/lib/utils";
 import { foodService } from "@/services/food.service";
 import type { Food } from "@/types/food.types";
 import { Pagination } from "@/components/shared/pagination";
@@ -84,13 +84,16 @@ export default function AdminFoodsPage() {
     try {
       await foodService.updateStatusForAdmin(food.id, !food.isAvailable);
       toast.success(
-        !food.isAvailable ? "Food marked available" : "Food marked unavailable",
+        !food.isAvailable ? "Dish is now available" : "Dish marked unavailable",
+        !food.isAvailable
+          ? `${food.name} can now be ordered by customers.`
+          : `${food.name} is temporarily unavailable.`,
       );
       loadFoods();
     } catch (err) {
       toast.error(
-        "Update failed",
-        err instanceof Error ? err.message : "Could not update status",
+        "Couldn't update availability",
+        getFriendlyErrorMessage(err, "Please try again."),
       );
     } finally {
       setActingId(null);
@@ -101,12 +104,12 @@ export default function AdminFoodsPage() {
     setActingId(food.id);
     try {
       await foodService.restoreForAdmin(food.id);
-      toast.success("Food item restored", `${food.name} is active again.`);
+      toast.success("Dish restored", `${food.name} is active on the menu again.`);
       loadFoods();
     } catch (err) {
       toast.error(
-        "Restore failed",
-        err instanceof Error ? err.message : "Could not restore food item",
+        "Couldn't restore dish",
+        getFriendlyErrorMessage(err, "Please try restoring this dish again."),
       );
     } finally {
       setActingId(null);
@@ -120,22 +123,22 @@ export default function AdminFoodsPage() {
       if (deleteTarget.permanent) {
         await foodService.permanentlyDeleteForAdmin(deleteTarget.id);
         toast.info(
-          "Food permanently deleted",
-          `${deleteTarget.name} was removed permanently.`,
+          "Dish deleted permanently",
+          `${deleteTarget.name} was removed permanently from the platform.`,
         );
       } else {
         await foodService.softDeleteForAdmin(deleteTarget.id);
         toast.info(
-          "Food moved to trash",
-          `${deleteTarget.name} can be restored anytime.`,
+          "Dish moved to trash",
+          `${deleteTarget.name} is hidden and can be restored anytime.`,
         );
       }
       setDeleteTarget(null);
       loadFoods();
     } catch (err) {
       toast.error(
-        "Delete failed",
-        err instanceof Error ? err.message : "Could not delete food",
+        "Couldn't remove dish",
+        getFriendlyErrorMessage(err, "Please try again."),
       );
     } finally {
       setDeleting(false);

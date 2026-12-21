@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useCart } from "@/hooks/use-cart";
 import { useToast } from "@/hooks/use-toast";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, getFriendlyErrorMessage } from "@/lib/utils";
 import { cartService } from "@/services/cart.service";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -59,8 +59,8 @@ export default function CartPage() {
       router.push("/checkout");
     } catch (err) {
       toast.error(
-        "Cart validation failed",
-        err instanceof Error ? err.message : "Could not validate cart",
+        "Couldn't check cart availability",
+        getFriendlyErrorMessage(err, "Please try proceeding to checkout again."),
       );
     } finally {
       setValidating(false);

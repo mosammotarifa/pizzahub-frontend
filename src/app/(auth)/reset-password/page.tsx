@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
+import { getFriendlyErrorMessage } from "@/lib/utils";
 import { authService } from "@/services/auth.service";
 import {
   resetPasswordSchema,
@@ -48,13 +49,15 @@ function ResetPasswordForm() {
         newPassword: values.newPassword,
         token,
       });
-      toast.success("Password updated", "You can now sign in.");
+      toast.success("Password updated!", "You can now sign in with your new password.");
       router.push("/login");
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : "Could not reset password";
+      const msg = getFriendlyErrorMessage(
+        err,
+        "Your reset link may have expired. Please request a new one.",
+      );
       setErrorMsg(msg);
-      toast.error("Reset failed", msg);
+      toast.error("Couldn't reset password", msg);
     }
   };
 

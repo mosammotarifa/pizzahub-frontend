@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { useToast } from "@/hooks/use-toast";
+import { getFriendlyErrorMessage } from "@/lib/utils";
 import { authService } from "@/services/auth.service";
 import {
   forgotPasswordSchema,
@@ -44,11 +45,12 @@ export default function ForgotPasswordPage() {
         redirectTo,
       });
       setSent(true);
-      toast.success("Reset link sent", "Check your inbox for instructions.");
+      toast.success("Reset email sent", "Check your inbox for password reset instructions.");
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : "Failed to send reset link";
-      toast.error("Request failed", msg);
+      toast.error(
+        "Couldn't send reset link",
+        getFriendlyErrorMessage(err, "Please check your email address and try again."),
+      );
     }
   };
 

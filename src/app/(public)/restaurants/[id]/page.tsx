@@ -18,6 +18,7 @@ import {
   formatCurrency,
   formatRestaurantAddress,
   formatShortDate,
+  getFriendlyErrorMessage,
   getRestaurantPhone,
 } from "@/lib/utils";
 import { categoryService } from "@/services/category.service";
@@ -105,7 +106,10 @@ export default function RestaurantDetailPage({
 
   const handleToggleFavorite = async () => {
     if (!isAuthenticated || role !== "customer") {
-      toast.info("Customer account required", "Log in as a customer to save favorites.");
+      toast.info(
+        "Please sign in",
+        "Log in with a customer account to save favorite restaurants.",
+      );
       return;
     }
     setFavLoading(true);
@@ -113,16 +117,16 @@ export default function RestaurantDetailPage({
       if (isFavorite) {
         await favoriteService.remove(id);
         setIsFavorite(false);
-        toast.info("Removed from favorites");
+        toast.info("Removed from favorites", "This restaurant was removed from your saved list.");
       } else {
         await favoriteService.add(id);
         setIsFavorite(true);
-        toast.success("Added to favorites");
+        toast.success("Saved to favorites", "You can find this restaurant anytime under Favorites.");
       }
     } catch (err) {
       toast.error(
-        "Action failed",
-        err instanceof Error ? err.message : "Could not update favorite",
+        "Couldn't update favorites",
+        getFriendlyErrorMessage(err, "Please try updating your favorites again."),
       );
     } finally {
       setFavLoading(false);

@@ -134,3 +134,38 @@ export function getRestaurantEmail(r?: RestaurantLike | null): string {
   if (!r) return "";
   return r.contact?.email || r.email || "";
 }
+
+export function getFriendlyErrorMessage(
+  err: unknown,
+  fallback = "Something went wrong. Please try again.",
+): string {
+  if (!(err instanceof Error) || !err.message.trim()) return fallback;
+  const raw = err.message.trim();
+  const lower = raw.toLowerCase();
+
+  if (
+    lower.includes("failed to fetch") ||
+    lower.includes("networkerror") ||
+    lower.includes("network request failed")
+  ) {
+    return "Cannot connect to the server. Please check your internet connection and try again.";
+  }
+
+  if (lower.includes("internal server error") || /^request failed \(5\d\d\)$/.test(lower)) {
+    return "Something went wrong on the server. Please try again in a moment.";
+  }
+
+  if (lower === "unauthorized" || lower.includes("request failed (401)")) {
+    return "Your session has expired. Please sign in again.";
+  }
+
+  if (lower === "forbidden" || lower.includes("request failed (403)")) {
+    return "You don't have permission to perform this action.";
+  }
+
+  if (lower.includes("request failed (404)")) {
+    return "The requested item could not be found.";
+  }
+
+  return raw;
+}
