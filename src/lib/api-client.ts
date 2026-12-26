@@ -191,11 +191,12 @@ export async function apiRequest<T>(
     ? endpoint
     : `${API_BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
 
+  const hasBody = body !== undefined;
   const isFormData =
     typeof FormData !== "undefined" && body instanceof FormData;
 
   const mergedHeaders: HeadersInit = {
-    ...(isFormData ? {} : { "Content-Type": "application/json" }),
+    ...(hasBody && !isFormData ? { "Content-Type": "application/json" } : {}),
     ...(headers ?? {}),
   };
 
@@ -254,7 +255,7 @@ export async function apiRequestWithMeta<T>(
     const rawData = env.data;
     const resolvedData =
       Array.isArray(rawData) || !rawData || typeof rawData !== "object"
-        ? rawData
+        ? normalizeIds(rawData)
         : extractList(rawData);
     return {
       data: resolvedData as T,

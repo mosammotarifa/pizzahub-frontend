@@ -1,17 +1,20 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowRight,
   Clock,
   Flame,
+  RefreshCw,
   Search,
   ShieldCheck,
   Store,
   Truck,
 } from "lucide-react";
+import { getFriendlyErrorMessage } from "@/lib/utils";
 import { categoryService } from "@/services/category.service";
 import { restaurantService } from "@/services/restaurant.service";
 import type { Category } from "@/types/category.types";
@@ -27,16 +30,21 @@ export default function HomePage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const retryLoad = useCallback(() => {
+    setLoading(true);
+    setReloadKey((k) => k + 1);
+  }, []);
 
   useEffect(() => {
     let active = true;
-    async function load() {
-      setLoading(true);
-      try {
-        const [catRes, restRes] = await Promise.allSettled([
-          categoryService.getAll({ isActive: true }),
-          restaurantService.getAll({ limit: 6 }),
-        ]);
+    Promise.allSettled([
+      categoryService.getAll({ isActive: true }),
+      restaurantService.getAll({ limit: 6 }),
+    ])
+      .then(([catRes, restRes]) => {
         if (!active) return;
         if (catRes.status === "fulfilled" && Array.isArray(catRes.value)) {
           setCategories(catRes.value);
@@ -46,16 +54,24 @@ export default function HomePage() {
           Array.isArray(restRes.value?.data)
         ) {
           setRestaurants(restRes.value.data);
+          setError(null);
+        } else if (restRes.status === "rejected") {
+          setRestaurants([]);
+          setError(
+            getFriendlyErrorMessage(
+              restRes.reason,
+              "Unable to load restaurants from the backend.",
+            ),
+          );
         }
-      } finally {
+      })
+      .finally(() => {
         if (active) setLoading(false);
-      }
-    }
-    void load();
+      });
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -195,6 +211,18 @@ export default function HomePage() {
         <div className="mt-6">
           {loading ? (
             <CardSkeleton count={6} />
+          ) : error ? (
+            <EmptyState
+              icon={<AlertTriangle className="h-6 w-6" />}
+              title="Could not connect to backend"
+              description={error}
+              action={
+                <Button onClick={retryLoad}>
+                  <RefreshCw className="h-4 w-4" />
+                  Retry
+                </Button>
+              }
+            />
           ) : restaurants.length === 0 ? (
             <EmptyState
               title="No restaurants available yet"
